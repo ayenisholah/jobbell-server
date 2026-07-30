@@ -1,0 +1,56 @@
+{
+  "name": "jobbell-server",
+  "version": "1.0.0",
+  "description": "A server-only job scanner that sends matches to one Telegram owner.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "tsx src/service.ts",
+    "build": "prisma generate && npm run build:service && npm run build:tools",
+    "build:service": "esbuild src/service.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/service.mjs",
+    "build:tools": "esbuild scripts/admin.ts scripts/job-board-login.mjs scripts/rematch-jobs.ts --bundle --platform=node --format=esm --packages=external --out-extension:.js=.mjs --outdir=dist",
+    "start": "node dist/service.mjs",
+    "admin": "node dist/admin.mjs",
+    "admin:dev": "tsx scripts/admin.ts",
+    "boards:login": "node dist/job-board-login.mjs",
+    "rematch": "node dist/rematch-jobs.mjs",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:dev": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^17.2.3",
+    "fast-xml-parser": "^5.3.6",
+    "imapflow": "^1.2.13",
+    "prisma": "^6.19.3",
+    "puppeteer": "^25.4.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.1.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.8.0",
+    "globals": "^17.8.0",
+    "jsdom": "^29.1.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.65.0",
+    "vitest": "^4.1.0"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.1": true,
+    "prisma@6.19.3": true,
+    "puppeteer@25.4.0": true
+  }
+}

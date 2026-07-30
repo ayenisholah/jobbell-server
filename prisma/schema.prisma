@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SourceKind {
+  WWR_RSS
+  GREENHOUSE
+  LEVER
+  ASHBY
+  EMAIL_ALERT
+  JSON_LD
+  LINKEDIN_BROWSER
+  INDEED_BROWSER
+  WELLFOUND_BROWSER
+  JOBRIGHT_BROWSER
+  REMOTE_CO_BROWSER
+  REMOTE_OK
+}
+
+enum ScanStatus {
+  RUNNING
+  COMPLETE
+  FAILED
+}
+
+enum MatchStatus {
+  MATCHED
+  REJECTED
+  REVIEW
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum ManualDecision {
+  AUTO
+  ALLOW
+  REJECT
+}
+
+model BotState {
+  id               String   @id @default("owner")
+  telegramOwnerId  String   @unique
+  telegramChatId   String?
+  telegramUsername String?
+  paused           Boolean  @default(false)
+  lastError        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Source {
+  id           String      @id @default(cuid())
+  name         String      @unique
+  kind         SourceKind
+  enabled      Boolean     @default(true)
+  config       Json        @default("{}")
+  baselineAt   DateTime?
+  lastScanAt   DateTime?
+  nextScanAt   DateTime    @default(now())
+  lockedUntil  DateTime?
+  failureCount Int         @default(0)
+  lastError    String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  jobs         JobSource[]
+  scanRuns     ScanRun[]
+
+  @@index([enabled, nextScanAt, lockedUntil])
+}
+
+model Company {
+  id             String   @id @default(cuid())
+  normalizedName String   @unique
+  displayName    String
+  website        String?
+  countryCode    String?
+  sizeMin        Int?
+  sizeMax        Int?
+  startupSignal  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  jobs           Job[]
+}
+
+model Job {
+  id                  String                 @id @default(cuid())
+  fingerprint         String                 @unique
+  dedupeKey           String                 @unique
+  companyId           String
+  title               String
+  normalizedTitle     String
+  location            String
+  description         String
+  applyUrl            String
+  canonicalUrl        String
+  publishedAt         DateTime?
+  firstSeenAt         DateTime               @default(now())
+  lastSeenAt          DateTime               @default(now())
+  timestampConfidence String
+  remoteWorldwide     Boolean
+  stackTags           String[]
+  matchScore          Int
+  matchStatus         MatchStatus
+  matchReasons        String[]
+  rejectionReasons    String[]
+  manualDecision      ManualDecision         @default(AUTO)
+  manualReason        String?
+  company             Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sources             JobSource[]
+  delivery            NotificationDelivery?
+
+  @@index([firstSeenAt])
+  @@index([matchStatus, firstSeenAt])
+}
+
+model JobPolicy {
+  id        String   @id
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model JobSource {
+  jobId      String
+  sourceId   String
+  externalId String
+  sourceUrl  String
+  observedAt DateTime @default(now())
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  source     Source   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, externalId])
+  @@index([jobId])
+}
+
+model ScanRun {
+  id          String     @id @default(cuid())
+  sourceId    String
+  status      ScanStatus @default(RUNNING)
+  startedAt   DateTime   @default(now())
+  completedAt DateTime?
+  collected   Int        @default(0)
+  matched     Int        @default(0)
+  error       String?
+  source      Source     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([startedAt])
+}
+
+model NotificationDelivery {
+  id            String         @id @default(cuid())
+  jobId         String         @unique
+  status        DeliveryStatus @default(PENDING)
+  attempts      Int            @default(0)
+  nextAttemptAt DateTime       @default(now())
+  lastError     String?
+  sentAt        DateTime?
+  job           Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+}
+
+model ProcessedEmail {
+  messageHash String   @id
+  sender      String
+  receivedAt  DateTime
+  processedAt DateTime @default(now())
+}

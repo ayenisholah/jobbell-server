@@ -1,0 +1,18 @@
+{
+  "include": {
+    "title": [],
+    "company": [],
+    "location": [],
+    "description": [],
+    "source": []
+  },
+  "exclude": {
+    "title": [],
+    "company": [],
+    "location": [],
+    "description": [],
+    "source": []
+  },
+  "remoteOnly": false,
+  "maxAgeMinutes": null
+}
